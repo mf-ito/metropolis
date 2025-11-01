@@ -1,0 +1,25 @@
+# Stage 1: ビルドステージ
+FROM golang:1.22-alpine AS builder
+
+WORKDIR /app
+
+COPY go.mod ./
+RUN go mod download
+
+COPY server.go .
+
+RUN CGO_ENABLED=0 go build -a -installsuffix netgo -ldflags "-s -w" -o /hls-server server.go
+
+# ---
+
+# Stage 2: 実行ステージ
+FROM alpine:latest
+
+WORKDIR /app
+
+COPY --from=builder /hls-server /usr/local/bin/hls-server
+
+ENV CONTENT_ROOT /app/output
+EXPOSE 8080
+
+ENTRYPOINT ["/usr/local/bin/hls-server"]

@@ -1,0 +1,34 @@
+services:
+  # HLSトランスコードを実行するバッチサービス
+  transcoder:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: go-ffmpeg-hls-transcoder:latest
+    container_name: hls_transcoder
+    # トランスコード完了後、自動的に停止
+    restart: "no"
+    volumes:
+      # 入力動画を配置
+      - ./input_videos:/app/input 
+      # HLS出力先、プレイヤーもここを参照
+      - ./hls_output:/app/output
+    # コンテナ起動時に Go のバッチプログラムを実行
+    command: ["/app/input", "/app/output"]
+
+  # トランスコードされた HLS 動画を再生するための Web サーバー
+  hls-player:
+    build:
+      context: .
+      dockerfile: Dockerfile.player
+    image: hls-player-server:latest
+    container_name: hls_player
+    # 永続的に実行
+    restart: always
+    ports:
+      - "8080:8080"
+    volumes:
+      # HLSコンテンツを参照
+      - ./hls_output:/app/output 
+    depends_on:
+      - transcoder
